@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carvone-NA Inhibitor Simulator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .font-mono {
+            font-family: 'JetBrains+Mono', monospace;
+        }
+        .tab-active {
+            background-color: #2563eb;
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2);
+        }
+        .tab-active-challenge {
+            background-color: #9333ea;
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(147, 51, 234, 0.2);
+        }
+        /* Custom range slider styling */
+        input[type=range] {
+            accent-color: #2563eb;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- Header -->
+    <header class="max-w-6xl mx-auto mb-8">
+        <div class="flex items-center gap-3 mb-2">
+            <div class="bg-blue-600 p-2 rounded-lg text-white">
+                <i data-lucide="beaker" size="28"></i>
+            </div>
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900">Carvone-NA Inhibitor Discovery</h1>
+        </div>
+        <p class="text-slate-500 max-w-2xl">
+            Interactive simulator based on <i>"Synthesis, In Silico and Inhibition Evaluations of Carvone Derivatives"</i> (2025). 
+            Explore Neuraminidase (NA) binding through chemical modification.
+        </p>
+    </header>
+
+    <main class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Sidebar Navigation -->
+        <nav class="lg:col-span-3 flex flex-col gap-2">
+            <button onclick="switchTab('screening')" id="btn-screening" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all bg-white hover:bg-slate-100 text-slate-600">
+                <i data-lucide="database" size="20"></i> <span class="font-semibold">Library Screening</span>
+            </button>
+            <button onclick="switchTab('sar')" id="btn-sar" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all bg-white hover:bg-slate-100 text-slate-600">
+                <i data-lucide="settings-2" size="20"></i> <span class="font-semibold">SAR Simulator</span>
+            </button>
+            <button onclick="switchTab('challenge')" id="btn-challenge" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all bg-white hover:bg-slate-100 text-slate-600">
+                <i data-lucide="trophy" size="20"></i> <span class="font-semibold">Challenge Mode</span>
+            </button>
+            <button onclick="switchTab('dynamics')" id="btn-dynamics" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all bg-white hover:bg-slate-100 text-slate-600">
+                <i data-lucide="activity" size="20"></i> <span class="font-semibold">Molecular Dynamics</span>
+            </button>
+
+            <div class="mt-8 p-4 bg-blue-50 border border-blue-100 rounded-2xl">
+                <div class="flex items-center gap-2 text-blue-700 mb-2 font-bold">
+                    <i data-lucide="info" size="16"></i> <span>Target: 3T16</span>
+                </div>
+                <p class="text-xs text-blue-600 leading-relaxed italic">
+                    "The NA active site consists of Arg118, Arg292, Arg371, Glu119..." (p. 6)
+                </p>
+            </div>
+        </nav>
+
+        <!-- Main Workspace -->
+        <div class="lg:col-span-9 bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden min-h-[600px]">
+            
+            <!-- Library Screening Content -->
+            <section id="tab-screening" class="tab-content p-6 md:p-8">
+                <h2 class="text-xl font-bold mb-6 flex items-center gap-2"><i data-lucide="database" class="text-blue-500"></i> Research Results Library</h2>
+                <div id="compound-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                    <!-- Compounds will be injected here -->
+                </div>
+                <div id="compound-detail" class="hidden p-6 bg-slate-50 rounded-2xl border border-slate-200">
+                    <h3 id="detail-title" class="font-bold mb-4 text-slate-700 underline underline-offset-4 decoration-blue-300"></h3>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="bg-white p-4 rounded-xl shadow-sm text-center border border-slate-100">
+                            <p class="text-xs text-slate-400 uppercase font-bold tracking-wider">Potency (IC50)</p>
+                            <p id="detail-ic50" class="text-xl font-mono text-blue-600"></p>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm col-span-2 border border-slate-100">
+                            <p class="text-xs text-slate-400 uppercase font-bold tracking-wider">Paper Insight</p>
+                            <p id="detail-insight" class="text-sm text-slate-600 mt-1"></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SAR Simulator Content -->
+            <section id="tab-sar" class="tab-content hidden p-6 md:p-8">
+                <h2 class="text-xl font-bold mb-6 flex items-center gap-2"><i data-lucide="settings-2" class="text-blue-500"></i> Structure-Activity Simulator</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <div>
+                            <label class="text-sm font-bold text-slate-500 mb-2 block uppercase">Scaffold Type</label>
+                            <div class="flex gap-2">
+                                <button onclick="updateSar('scaffold', 'cyclohexenyl')" id="sar-scaffold-cyclohexenyl" class="sar-toggle flex-1 py-2 px-4 rounded-lg text-sm font-semibold border-2 border-blue-600 bg-blue-50 text-blue-600">Cyclohexenyl</button>
+                                <button onclick="updateSar('scaffold', 'cyclohexanone')" id="sar-scaffold-cyclohexanone" class="sar-toggle flex-1 py-2 px-4 rounded-lg text-sm font-semibold border-2 border-slate-200 text-slate-500">Cyclohexanone</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-sm font-bold text-slate-500 mb-2 block uppercase flex justify-between">
+                                <span>Amino Density</span><span id="label-amino" class="text-blue-600">2</span>
+                            </label>
+                            <input type="range" min="0" max="4" value="2" oninput="updateSar('amino', this.value)" class="w-full h-2 bg-slate-200 rounded-lg appearance-none">
+                        </div>
+                        <div>
+                            <label class="text-sm font-bold text-slate-500 mb-2 block uppercase flex justify-between">
+                                <span>Hydrophobic Profile</span><span id="label-hydro" class="text-blue-600">3</span>
+                            </label>
+                            <input type="range" min="0" max="4" value="3" oninput="updateSar('hydro', this.value)" class="w-full h-2 bg-slate-200 rounded-lg appearance-none">
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200">
+                            <p class="font-bold text-slate-700 text-sm">Include Nitro-Phenyl</p>
+                            <input type="checkbox" onchange="updateSar('nitro', this.checked)" class="w-5 h-5 accent-blue-600">
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-4">
+                        <div class="bg-slate-900 text-white p-6 rounded-3xl shadow-xl">
+                            <p class="text-slate-400 text-xs uppercase font-bold mb-4 tracking-widest">Est. Binding Affinity</p>
+                            <div class="flex items-baseline gap-2">
+                                <span id="sar-binding" class="text-5xl font-mono font-bold">-7.30</span>
+                                <span class="text-xl text-slate-400">kcal/mol</span>
+                            </div>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-2xl border border-blue-100">
+                            <p class="text-xs text-blue-500 font-bold uppercase mb-1">Inhibition Rate</p>
+                            <p id="sar-inhibition" class="text-2xl font-bold font-mono text-blue-700">62.1%</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Challenge Mode Content -->
+            <section id="tab-challenge" class="tab-content hidden p-6 md:p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold flex items-center gap-2"><i data-lucide="trophy" class="text-purple-500"></i> Challenge: Beat Oseltamivir</h2>
+                    <div class="text-xs bg-purple-100 text-purple-700 px-3 py-1 rounded-full font-bold uppercase">TARGET: < -8.58 kcal/mol</div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-4">
+                        <div class="challenge-field">
+                            <label class="text-xs font-bold text-slate-400 uppercase mb-1 block">Core Scaffold</label>
+                            <select onchange="updateChallenge('scaffold', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                                <option value="cyclohexanone">Cyclohexanone</option>
+                                <option value="cyclohexenyl">Cyclohexenyl</option>
+                            </select>
+                        </div>
+                        <div class="challenge-field">
+                            <label class="text-xs font-bold text-slate-400 uppercase mb-1 block">Substituent 1 (Amino/Guan)</label>
+                            <select onchange="updateChallenge('pos1', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                                <option value="None">None</option>
+                                <option value="Primary Amino">Primary Amino</option>
+                                <option value="Guanidine Group">Guanidine Group</option>
+                            </select>
+                        </div>
+                        <div class="challenge-field">
+                            <label class="text-xs font-bold text-slate-400 uppercase mb-1 block">Substituent 2 (Carboxyl)</label>
+                            <select onchange="updateChallenge('pos2', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                                <option value="None">None</option>
+                                <option value="Carboxylic Acid">Carboxylic Acid</option>
+                                <option value="Bioisostere (Tetrazole)">Bioisostere (Tetrazole)</option>
+                            </select>
+                        </div>
+                        <div class="challenge-field">
+                            <label class="text-xs font-bold text-slate-400 uppercase mb-1 block">Substituent 3 (Hydrophobic)</label>
+                            <select onchange="updateChallenge('pos3', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                                <option value="None">None</option>
+                                <option value="Pentyl Chain">Pentyl Chain</option>
+                                <option value="Isobutyl Group">Isobutyl Group</option>
+                            </select>
+                        </div>
+                        <div class="challenge-field">
+                            <label class="text-xs font-bold text-slate-400 uppercase mb-1 block">Substituent 4 (Acetamido)</label>
+                            <select onchange="updateChallenge('pos4', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                                <option value="None">None</option>
+                                <option value="Acetamido Group">Acetamido Group</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-6">
+                        <div id="challenge-result-box" class="p-8 rounded-3xl transition-all duration-500 text-center relative overflow-hidden bg-slate-100">
+                            <p class="text-xs font-bold uppercase tracking-widest mb-2 opacity-70">Calculated Score</p>
+                            <p id="challenge-score" class="text-6xl font-black font-mono tracking-tighter">-5.50</p>
+                            <p class="text-sm mt-2 opacity-80">kcal/mol</p>
+                            
+                            <div id="challenge-win" class="hidden mt-6 flex flex-col items-center gap-2">
+                                <div class="bg-white/20 p-2 rounded-full"><i data-lucide="trophy" size="32"></i></div>
+                                <p class="font-bold text-lg">SUCCESS!</p>
+                                <p class="text-xs">You outperformed Oseltamivir.</p>
+                            </div>
+                            <div id="challenge-hint" class="mt-6 text-slate-400 text-xs italic">
+                                Try adding a "Guanidine Group" and "Carboxylic Acid" to reach the target pockets.
+                            </div>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-2xl border border-purple-100 flex items-start gap-3">
+                            <i data-lucide="flask-conical" class="text-purple-600 shrink-0 mt-1"></i>
+                            <div>
+                                <p class="text-xs font-bold text-purple-900 uppercase">Medicinal Chemistry Note</p>
+                                <p class="text-xs text-purple-700 leading-snug mt-1 italic">
+                                    "The carboxylate group is crucial for interacting with the positively charged pocket containing Arg118, Arg292, and Arg371." (p. 8)
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MD Simulation Content -->
+            <section id="tab-dynamics" class="tab-content hidden p-6 md:p-8">
+                <h2 class="text-xl font-bold mb-8 flex items-center gap-2"><i data-lucide="activity" class="text-blue-500"></i> Molecular Dynamics Visualization</h2>
+                <div class="h-[350px] w-full relative">
+                    <canvas id="mdChart"></canvas>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs italic text-slate-600 leading-relaxed">
+                        <b>Fig. 5 Analysis:</b> "The equilibrium was reached and no asymptotic behavior that could lead to the unfolding of the structure occurred." (p. 11)
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs italic text-slate-600 leading-relaxed">
+                        <b>H-Bond Analysis:</b> "3e-NA complex formed four H-bonds... implying it is more stable than the OTV-NA complex." (p. 11)
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <footer class="max-w-6xl mx-auto mt-12 pt-8 border-t border-slate-200 text-center text-slate-400 text-sm">
+        <p>© 2026 Pharmaceutical Chemistry Lab • Interactive Carvone Study Simulator</p>
+    </footer>
+
+    <script>
+        // Data Definitions
+        const researchData = [
+            { id: 'OTV', name: 'Oseltamivir', binding: -8.58, ic50: 5.74, inhibition: 78.2, color: '#ef4444' },
+            { id: '3e', name: 'Compound 3e', binding: -8.35, ic50: 44.13, inhibition: 60.95, color: '#3b82f6' },
+            { id: '3b', name: 'Compound 3b', binding: -8.02, ic50: 29.53, inhibition: 59.21, color: '#10b981' },
+            { id: '6', name: 'Compound 6', binding: -7.46, ic50: 45.06, inhibition: 49.08, color: '#f59e0b' },
+            { id: '7', name: 'Compound 7', binding: -7.29, ic50: 52.83, inhibition: 54.17, color: '#8b5cf6' },
+            { id: '4', name: 'Compound 4', binding: -6.48, ic50: 35.50, inhibition: 51.14, color: '#06b6d4' },
+            { id: 'carvone', name: 'Carvone (Raw)', binding: -6.25, ic50: 33.46, inhibition: 44.09, color: '#64748b' }
+        ];
+
+        // App State
+        let currentTab = 'screening';
+        let sarState = { scaffold: 'cyclohexenyl', amino: 2, hydro: 3, nitro: false };
+        let challengeState = { scaffold: 'cyclohexanone', pos1: 'None', pos2: 'None', pos3: 'None', pos4: 'None' };
+        let mdChart = null;
+
+        // Initialization
+        window.onload = function() {
+            lucide.createIcons();
+            initScreeningGrid();
+            switchTab('screening');
+            initMDChart();
+        };
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('tab-active', 'tab-active-challenge'));
+            
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+            const btn = document.getElementById('btn-' + tabId);
+            
+            if (tabId === 'challenge') {
+                btn.classList.add('tab-active-challenge');
+            } else {
+                btn.classList.add('tab-active');
+            }
+            
+            currentTab = tabId;
+        }
+
+        // Screening Tab Logic
+        function initScreeningGrid() {
+            const grid = document.getElementById('compound-grid');
+            researchData.forEach(c => {
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-2xl border-2 transition-all cursor-pointer bg-white border-slate-100 hover:border-blue-400`;
+                card.onclick = () => showDetail(c.id);
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="font-bold text-lg" style="color: ${c.color}">${c.name}</span>
+                        <span class="text-xs font-mono bg-slate-100 px-2 py-1 rounded">ΔG_bind</span>
+                    </div>
+                    <div class="flex items-end justify-between">
+                        <div>
+                            <p class="text-sm text-slate-500">Binding Energy</p>
+                            <p class="text-2xl font-bold font-mono">${c.binding} kcal/mol</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-slate-500">Inhibition %</p>
+                            <p class="text-xl font-semibold">${c.inhibition}%</p>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function showDetail(id) {
+            const c = researchData.find(x => x.id === id);
+            const detail = document.getElementById('compound-detail');
+            detail.classList.remove('hidden');
+            document.getElementById('detail-title').innerText = "Detailed Profile: " + c.name;
+            document.getElementById('detail-ic50').innerText = c.ic50 + " µM";
+            
+            let insight = "";
+            if(id === '3e') insight = "Top derivative. Nitro-group enables unique interactions with Arg371 and Tyr406.";
+            else if(id === 'OTV') insight = "Standard gold-treatment. Superior binding due to the carboxylate and glycerol mimic groups.";
+            else insight = "Optimized carvone scaffold demonstrating effective viral replication blocking.";
+            
+            document.getElementById('detail-insight').innerText = insight;
+        }
+
+        // SAR Simulator Logic
+        function updateSar(key, value) {
+            if (key === 'scaffold') {
+                sarState.scaffold = value;
+                document.getElementById('sar-scaffold-cyclohexenyl').className = value === 'cyclohexenyl' ? 'flex-1 py-2 px-4 rounded-lg text-sm font-semibold border-2 border-blue-600 bg-blue-50 text-blue-600' : 'flex-1 py-2 px-4 rounded-lg text-sm font-semibold border-2 border-slate-200 text-slate-500';
+                document.getElementById('sar-scaffold-cyclohexanone').className = value === 'cyclohexanone' ? 'flex-1 py-2 px-4 rounded-lg text-sm font-semibold border-2 border-blue-600 bg-blue-50 text-blue-600' : 'flex-1 py-2 px-4 rounded-lg text-sm font-semibold border-2 border-slate-200 text-slate-500';
+            }
+            if (key === 'amino') { sarState.amino = parseInt(value); document.getElementById('label-amino').innerText = value; }
+            if (key === 'hydro') { sarState.hydro = parseInt(value); document.getElementById('label-hydro').innerText = value; }
+            if (key === 'nitro') { sarState.nitro = value; }
+
+            // Calculation
+            let base = -6.0;
+            base -= (sarState.amino * 0.4);
+            base -= (sarState.hydro * 0.2); // Hydrophobic weighted slightly less
+            if (sarState.scaffold === 'cyclohexenyl') base -= 0.5;
+            if (sarState.nitro) base -= 0.6;
+
+            document.getElementById('sar-binding').innerText = base.toFixed(2);
+            document.getElementById('sar-inhibition').innerText = (Math.min(95, Math.abs(base) * 8.5)).toFixed(1) + "%";
+        }
+
+        // Challenge Mode Logic
+        function updateChallenge(key, value) {
+            challengeState[key] = value;
+            
+            let score = -5.5;
+            if (challengeState.scaffold === 'cyclohexenyl') score -= 0.6;
+            
+            // Substituent logic
+            if (challengeState.pos1 === 'Primary Amino') score -= 0.8;
+            if (challengeState.pos1 === 'Guanidine Group') score -= 1.2;
+
+            if (challengeState.pos2 === 'Carboxylic Acid') score -= 1.0;
+            if (challengeDesign.pos2 === 'Bioisostere (Tetrazole)') score -= 0.9;
+
+            if (challengeState.pos3 === 'Pentyl Chain') score -= 0.7;
+            if (challengeState.pos3 === 'Isobutyl Group') score -= 0.5;
+
+            if (challengeState.pos4 === 'Acetamido Group') score -= 0.8;
+
+            const finalScore = parseFloat(score.toFixed(2));
+            document.getElementById('challenge-score').innerText = finalScore.toFixed(2);
+
+            const resultBox = document.getElementById('challenge-result-box');
+            const winEl = document.getElementById('challenge-win');
+            const hintEl = document.getElementById('challenge-hint');
+
+            if (finalScore < -8.58) {
+                resultBox.className = "p-8 rounded-3xl transition-all duration-500 text-center relative overflow-hidden bg-green-600 text-white shadow-2xl scale-105";
+                winEl.classList.remove('hidden');
+                hintEl.classList.add('hidden');
+            } else {
+                resultBox.className = "p-8 rounded-3xl transition-all duration-500 text-center relative overflow-hidden bg-slate-100";
+                winEl.classList.add('hidden');
+                hintEl.classList.remove('hidden');
+            }
+        }
+
+        // MD Chart Logic
+        function initMDChart() {
+            const ctx = document.getElementById('mdChart').getContext('2d');
+            const timeLabels = Array.from({length: 26}, (_, i) => i * 2);
+            
+            const otvData = timeLabels.map(t => parseFloat((1.5 + Math.log(t + 1) * 0.3 + Math.random() * 0.2).toFixed(2)));
+            const targetData = timeLabels.map(t => parseFloat((1.4 + Math.log(t + 1) * 0.32 + Math.random() * 0.2).toFixed(2)));
+
+            mdChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timeLabels,
+                    datasets: [{
+                        label: 'Oseltamivir (OTV)',
+                        data: otvData,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'transparent',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        pointRadius: 0
+                    }, {
+                        label: 'Simulator Design',
+                        data: targetData,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'transparent',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { title: { display: true, text: 'RMSD (Å)' }, min: 0, max: 4 },
+                        x: { title: { display: true, text: 'Time (ns)' } }
+                    },
+                    plugins: {
+                        legend: { position: 'top', align: 'end' }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
